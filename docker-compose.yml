@@ -1,0 +1,92 @@
+version: '3.8'
+
+services:
+  emu1:
+    image: echonet-emulator:latest
+    hostname: emu1
+    container_name: echonet-emu1
+    expose:
+      - "8880"
+    ports:
+      - "5001:8880"
+    networks:
+      echonet-network: 
+        ipv4_address: 172.18.1.11
+
+  emu2:
+    image: echonet-emulator:latest
+    hostname: emu2
+    container_name: echonet-emu2
+    expose:
+      - "8880"
+    ports:
+      - "5002:8880"
+    networks:
+      echonet-network: 
+        ipv4_address: 172.18.1.12
+
+  emu3:
+    image: echonet-emulator:latest
+    hostname: emu3
+    container_name: echonet-emu3
+    expose:
+      - "8880"
+    ports:
+      - "5003:8880"
+    networks:
+      echonet-network: 
+        ipv4_address: 172.18.1.13
+
+  ssng:
+    image: echonet-ssng
+    hostname: ssng
+    container_name: echonet-ssng
+    networks:
+      echonet-network:
+        ipv4_address: 172.18.1.10
+    environment:
+      - DISPLAY=docker.for.mac.host.internal:0
+    # env_file:
+    #   - ./ssng.env
+  
+  tcpdump-emu1:
+    image: nicolaka/netshoot
+    depends_on:
+      - emu1
+    command: tcpdump -i eth0 -w /data/emu1.pcap
+    network_mode: service:emu1
+    volumes:
+      - $PWD/data:/data
+
+  tcpdump-emu2:
+    image: nicolaka/netshoot
+    depends_on:
+      - emu2
+    command: tcpdump -i eth0 -w /data/emu2.pcap
+    network_mode: service:emu2
+    volumes:
+      - $PWD/data:/data
+
+  tcpdump-ssng:
+    image: nicolaka/netshoot
+    depends_on:
+      - ssng
+    command: tcpdump -i eth0 -w /data/ssng.pcap
+    network_mode: service:ssng
+    volumes:
+      - $PWD/data:/data
+  
+  scapy:
+    image: scapy-alpine
+    depends_on:
+      - ssng
+    network_mode: service:ssng
+    volumes:
+      - $PWD/data:/data
+
+networks:
+  echonet-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.18.1.0/24

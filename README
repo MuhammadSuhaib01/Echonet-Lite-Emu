@@ -1,0 +1,1 @@
+run "xhost +" to disable access control to allow SSNG container to connect to XQuartz
